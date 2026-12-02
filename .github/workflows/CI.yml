@@ -88,7 +88,7 @@ jobs:
     if: failure()
     runs-on: ubuntu-latest
     steps:
-      - run: echo "Alerte : le pipeline CI a échoué !"
+      - run: echo "Alerte - le pipeline CI a échoué !"
 
   bilan:
     needs: [lint, build]
