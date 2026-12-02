@@ -1,25 +1,26 @@
-name: 2 - Concaténation de chaînes
+name: 2 - Concatenation
 
 on:
   workflow_dispatch:
     inputs:
       chaine1:
-        description: 'Première chaîne'
+        description: Premiere chaine
         required: true
         type: string
-        default: 'Bonjour'
+        default: Bonjour
       chaine2:
-        description: 'Deuxième chaîne'
+        description: Deuxieme chaine
         required: true
         type: string
-        default: 'GitHub'
+        default: GitHub
 
 jobs:
   concat:
     runs-on: ubuntu-latest
     steps:
-      - name: Concaténer les deux chaînes
+      - name: Concatener les deux chaines
         env:
           STR1: ${{ inputs.chaine1 }}
           STR2: ${{ inputs.chaine2 }}
-        run: echo "Résultat : ${STR1}${STR2}"
+        run: |
+          echo "Resultat : ${STR1}${STR2}"
