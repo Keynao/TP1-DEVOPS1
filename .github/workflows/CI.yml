@@ -8,27 +8,42 @@ on:
   workflow_dispatch:
 
 jobs:
-  unit-tests:
-    name: Tests unitaires
+  dependances:
     runs-on: ubuntu-latest
     steps:
-      - name: Récupérer le dépôt
-        uses: actions/checkout@v4
-
-      - name: Configurer Node.js et le cache npm
-        uses: actions/setup-node@v7
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
+      - run: npm ci
 
-      - name: Installer les dépendances
-        run: npm ci
+  lint:
+    needs: dependances
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
 
-      - name: Lancer les tests unitaires
-        run: npm test -- --coverage
+  tests-unitaires:
+    needs: dependances
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test -- --coverage
 
-  integration-tests:
-    name: Tests d'intégration
+  tests-integration:
+    needs: tests-unitaires
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -47,40 +62,39 @@ jobs:
     env:
       DATABASE_URL: postgres://app:app@localhost:5432/todos
     steps:
-      - name: Récupérer le dépôt
-        uses: actions/checkout@v4
-
-      - name: Configurer Node.js et le cache npm
-        uses: actions/setup-node@v7
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
-
-      - name: Installer les dépendances
-        run: npm ci
-
-      - name: Appliquer les migrations SQL
-        run: npm run db:migrate
-
-      - name: Lancer les tests d'intégration
-        run: npm run test:integration
+      - run: npm ci
+      - run: npm run db:migrate
+      - run: npm run test:integration
 
   build:
-    name: Build
-    needs: [unit-tests, integration-tests]
+    needs: [tests-integration, lint]
     runs-on: ubuntu-latest
     steps:
-      - name: Récupérer le dépôt
-        uses: actions/checkout@v4
-
-      - name: Configurer Node.js et le cache npm
-        uses: actions/setup-node@v7
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
+      - run: npm ci
+      - run: npm run build
 
-      - name: Installer les dépendances
-        run: npm ci
+  alerte:
+    needs: build
+    if: failure()
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Alerte : le pipeline CI a échoué !"
 
-      - name: Compiler l'application
-        run: npm run build
+  bilan:
+    needs: [lint, build]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "lint=${{ needs.lint.result }}"
+          echo "build=${{ needs.build.result }}"
